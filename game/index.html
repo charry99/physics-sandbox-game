@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Physics Sandbox</title>
+<style>
+  :root {
+    --panel: #171d2e;
+    --panel-2: #212a42;
+    --ink: #e8edf5;
+    --dim: #9fb0cc;
+    --accent: #ffb454;
+    --accent-2: #59d8a4;
+    --line: #39415c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #10141f;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border-bottom: 2px solid var(--line);
+    z-index: 3;
+  }
+  .brand {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    font-size: 17px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .brand small {
+    display: block;
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+    color: var(--dim);
+    font-weight: 600;
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .group .glabel {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    padding: 0 4px;
+    text-transform: uppercase;
+  }
+  button {
+    background: #2a3450;
+    color: var(--ink);
+    border: 1px solid #46527a;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #36436a; }
+  button.active {
+    background: var(--accent);
+    border-color: #d98c2b;
+    color: #23180a;
+  }
+  button.swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.25);
+  }
+  button.swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  select, input[type="range"] { accent-color: var(--accent); }
+  select {
+    background: #2a3450;
+    color: var(--ink);
+    border: 1px solid #46527a;
+    border-radius: 6px;
+    padding: 5px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  input[type="range"] { width: 84px; }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #banner {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(23, 29, 46, 0.92);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 14px;
+    max-width: 86%;
+    text-align: center;
+    pointer-events: none;
+  }
+  #banner.won { border-color: var(--accent-2); background: rgba(16, 46, 36, 0.94); }
+  #banner strong { color: var(--accent); }
+  #banner.won strong { color: var(--accent-2); }
+  .hidden { display: none !important; }
+  #hint {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: rgba(16, 20, 31, 0.82);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--dim);
+    max-width: 62%;
+    pointer-events: none;
+  }
+  #stats {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    background: rgba(16, 20, 31, 0.82);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--dim);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  #help {
+    position: absolute;
+    top: 56px;
+    right: 10px;
+    width: 320px;
+    max-height: calc(100% - 80px);
+    overflow: auto;
+    background: rgba(23, 29, 46, 0.97);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    z-index: 4;
+  }
+  #help h2 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
+  #help table { border-collapse: collapse; width: 100%; }
+  #help td { padding: 2px 4px; vertical-align: top; }
+  #help td:first-child { color: var(--accent); font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TUMBLEWORKS<small>PHYSICS SANDBOX</small></div>
+    <div class="group" id="tools"><span class="glabel">Tools</span></div>
+    <div class="group" id="materials"><span class="glabel">Material</span></div>
+    <div class="group">
+      <span class="glabel">Gravity</span>
+      <input id="gravity-range" type="range" min="0.2" max="2" step="0.1" value="1" title="Gravity strength">
+      <button id="btn-gravity" title="Cycle gravity direction (G)">Gravity: Down</button>
+    </div>
+    <div class="group">
+      <button id="btn-pause" title="Pause (Space)">Pause</button>
+      <button id="btn-slow" title="Slow motion (T)">Slow-mo</button>
+      <button id="btn-clear" title="Remove all parts (C)">Clear</button>
+    </div>
+    <div class="group">
+      <span class="glabel">Challenge</span>
+      <select id="challenge"></select>
+    </div>
+    <div class="group">
+      <button id="btn-help" title="How to play">Help</button>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+    <div id="banner" class="hidden"></div>
+    <div id="hint"></div>
+    <div id="stats"></div>
+    <div id="help" class="hidden">
+      <h2>How to play</h2>
+      <p>Build anything: towers, bridges, cars, catapults. Pin parts together, bolt on wheels and rockets, then drive it, launch it, or blow it up.</p>
+      <table>
+        <tr><td>Drag</td><td>Grab and throw parts</td></tr>
+        <tr><td>Box / Plank</td><td>Drag on the canvas to size a part</td></tr>
+        <tr><td>Ball / Wheel</td><td>Click, or drag to size</td></tr>
+        <tr><td>Pin</td><td>Click two parts to hinge them together</td></tr>
+        <tr><td>Rocket</td><td>Place, pin it on, hold Shift to fire</td></tr>
+        <tr><td>Bomb</td><td>Place, then click it to light the fuse</td></tr>
+        <tr><td>A / D</td><td>Drive motor wheels</td></tr>
+        <tr><td>Shift / W</td><td>Fire rockets</td></tr>
+        <tr><td>R</td><td>Rotate the placement preview</td></tr>
+        <tr><td>Ctrl</td><td>Snap placement to the grid</td></tr>
+        <tr><td>Space</td><td>Pause</td></tr>
+        <tr><td>T</td><td>Slow motion</td></tr>
+        <tr><td>G</td><td>Gravity: down, off, up</td></tr>
+        <tr><td>C</td><td>Clear the sandbox</td></tr>
+        <tr><td>1–0</td><td>Pick a tool</td></tr>
+      </table>
+      <p>Materials matter: steel is heavy, foam is light, ice slides, rubber bounces. Challenges give you a goal; free play gives you the whole workshop.</p>
+    </div>
+  </main>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
